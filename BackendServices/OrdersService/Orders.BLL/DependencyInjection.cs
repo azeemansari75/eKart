@@ -18,11 +18,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderService, OrderService>();
 
         // Register HttpClient
-        services.AddHttpClient<UsersServiceClient>(client =>
-        {
-            client.BaseAddress = new Uri(
-                configuration["Services:UsersService"]!);
-        });
+        services.AddHttpClient<UsersServiceClient>();
 
         services.AddValidatorsFromAssemblyContaining<OrderAddRequestValidator>();
 
