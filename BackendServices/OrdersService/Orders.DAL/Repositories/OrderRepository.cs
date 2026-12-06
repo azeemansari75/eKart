@@ -17,7 +17,7 @@ public class OrderRepository : IOrderRepository
 
     public async Task<Order?> AddOrder(Order order)
     {
-        order.OrderID = Guid.NewGuid();
+        //order.OrderID = Guid.NewGuid();
 
         await _db.Orders.AddAsync(order);
         await _db.SaveChangesAsync();
