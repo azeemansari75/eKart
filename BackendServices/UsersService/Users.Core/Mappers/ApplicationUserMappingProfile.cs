@@ -17,5 +17,8 @@ public class ApplicationUserMappingProfile : Profile
             .ForMember(dest => dest.Success, opt => opt.Ignore())
             .ForMember(dest => dest.Token, opt => opt.Ignore())
             .ReverseMap();
+
+        //ApplicationUser -> UserResponse
+        CreateMap<ApplicationUser, UserResponse>();
     }
 }

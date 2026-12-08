@@ -10,4 +10,6 @@ public interface IUsersService
 
     Task<bool> Delete(Guid guid);
 
+    Task<UserResponse?> GetUserById(Guid userId);
+
 }

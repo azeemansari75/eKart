@@ -5,7 +5,6 @@ using Users.Infrastructure.DbContext;
 
 namespace Users.Infrastructure.Implementations;
 
-// Repository implementation for user database operations using Dapper
 public class UserRepository : IUserRepository
 {
     private readonly DapperDbContext _dbContext;
@@ -15,7 +14,7 @@ public class UserRepository : IUserRepository
         _dbContext = dbContext;
     }
 
-    // Insert new user into database
+    // Add new user
     public async Task<ApplicationUser?> AddUser(ApplicationUser user)
     {
         if (user.UserId == Guid.Empty)
@@ -24,34 +23,54 @@ public class UserRepository : IUserRepository
         }
 
         const string query = """
-            INSERT INTO public."Users" ("UserId", "Email", "PasswordHash", "PersonName", "Gender")
-            VALUES (@UserId, @Email, @PasswordHash, @PersonName, @Gender);
+            INSERT INTO public."Users"
+            ("UserId", "Email", "PasswordHash", "PersonName", "Gender")
+            VALUES
+            (@UserId, @Email, @PasswordHash, @PersonName, @Gender);
             """;
 
         using var connection = _dbContext.CreateConnection();
+
         var rowsAffected = await connection.ExecuteAsync(query, user);
 
-        if (rowsAffected > 0)
-        {
-            return user;
-        }
-
-        return null;
+        return rowsAffected > 0 ? user : null;
     }
 
-    // Get user by email and password
-    public async Task<ApplicationUser?> GetUserByEmailAndPassword(string? email, string? password)
+    // Get user by email
+    public async Task<ApplicationUser?> GetUserByEmail(string? email)
     {
         const string query = """
-            SELECT * FROM public."Users"
-            WHERE "Email" = @Email AND "PasswordHash" = @Password;
+            SELECT *
+            FROM public."Users"
+            WHERE "Email" = @Email;
             """;
 
         using var connection = _dbContext.CreateConnection();
-        return await connection.QueryFirstOrDefaultAsync<ApplicationUser>(query, new { Email = email, Password = password });
+
+        return await connection.QueryFirstOrDefaultAsync<ApplicationUser>(
+            query,
+            new { Email = email }
+        );
     }
 
-    // Delete user by UserId
+    // Get user by ID
+    public async Task<ApplicationUser?> GetUserById(Guid userId)
+    {
+        const string query = """
+            SELECT *
+            FROM public."Users"
+            WHERE "UserId" = @UserId;
+            """;
+
+        using var connection = _dbContext.CreateConnection();
+
+        return await connection.QueryFirstOrDefaultAsync<ApplicationUser>(
+            query,
+            new { UserId = userId }
+        );
+    }
+
+    // Delete user
     public async Task<bool> DeleteUser(Guid userId)
     {
         const string query = """
@@ -60,7 +79,11 @@ public class UserRepository : IUserRepository
             """;
 
         using var connection = _dbContext.CreateConnection();
-        var rowsAffected = await connection.ExecuteAsync(query, new { UserId = userId });
+
+        var rowsAffected = await connection.ExecuteAsync(
+            query,
+            new { UserId = userId }
+        );
 
         return rowsAffected > 0;
     }

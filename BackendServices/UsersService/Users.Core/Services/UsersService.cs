@@ -13,49 +13,69 @@ public class UsersService : IUsersService
 
     public UsersService(IUserRepository userRepository, IMapper mapper)
     {
-        _userRepository = userRepository;   
+        _userRepository = userRepository;
         _mapper = mapper;
     }
 
     public async Task<AuthenticationResponse?> Register(RegisterRequest registerRequest)
     {
-        //Check if email already exist
-
-
-        //Map Entity to DTO
+        // Map RegisterRequest to ApplicationUser
         var user = _mapper.Map<ApplicationUser>(registerRequest);
 
-        //Generating password Hash
+        // Generate password hash
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(registerRequest.Password);
 
-        //Code for add in DB
+        // Save user in database
         var createdUser = await _userRepository.AddUser(user);
 
-        //Response
-        return _mapper.Map<AuthenticationResponse>(createdUser) with { Token = "", Success = true };
+        if (createdUser == null)
+        {
+            return null;
+        }
+
+        // Return authentication response
+        return _mapper.Map<AuthenticationResponse>(createdUser)
+            with
+        { Token = "", Success = true };
     }
 
     public async Task<AuthenticationResponse?> Login(LoginRequest loginRequest)
     {
-        ApplicationUser login = await _userRepository.GetUserByEmailAndPassword(loginRequest.Email, loginRequest.Password);
+        // Find user using email
+        ApplicationUser? login = await _userRepository.GetUserByEmail(loginRequest.Email);
 
+        // User does not exist
         if (login == null)
         {
             return null;
         }
 
-        //Verifying password Hash
-        bool verfifyPassword = BCrypt.Net.BCrypt.Verify(loginRequest.Password, login.PasswordHash);
-        if(!verfifyPassword)
+        // Verify password against stored BCrypt hash
+        if (string.IsNullOrEmpty(login.PasswordHash) ||
+            !BCrypt.Net.BCrypt.Verify(loginRequest.Password, login.PasswordHash))
         {
             return null;
         }
 
-        return _mapper.Map<AuthenticationResponse>(login) with { Token = "" , Success = true};
+        // Return authentication response
+        return _mapper.Map<AuthenticationResponse>(login)
+            with
+        { Token = "", Success = true };
     }
 
     public async Task<bool> Delete(Guid id)
     {
         return await _userRepository.DeleteUser(id);
+    }
+
+    public async Task<UserResponse?> GetUserById(Guid userId)
+    {
+        ApplicationUser? user = await _userRepository.GetUserById(userId);
+        if (user == null)
+        {
+            return null;
+        }
+
+        return _mapper.Map<UserResponse>(user);
     }
 }
